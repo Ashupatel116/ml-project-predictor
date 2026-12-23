@@ -1,3 +1,4 @@
+import os 
 import openml
 import pandas as pd
 from sklearn.compose import make_column_transformer
@@ -42,17 +43,30 @@ def model_scores(X, y):
         for name, model in models.items()
     }
 
+OUTPUT = "meta_dataset.csv"
+
 suite = openml.study.get_suite(99)
-rows = []
 
-for task_id in suite.tasks[:3]:
-    task = openml.tasks.get_task(task_id)
-    X, y = task.get_X_and_y(dataset_format="dataframe")
-    facts = meta_features(X, y)
-    facts.update(model_scores(X, y))
-    facts["task_id"] = task_id
-    rows.append(facts)
-    print("done", task_id)
+if os.path.exists(OUTPUT):
+    rows = pd.read_csv(OUTPUT).to_dict("records")
+else:
+    rows = []
+done = {row["task_id"] for row in rows}
 
-table = pd.DataFrame(rows)
-print(table)
+for task_id in suite.tasks:
+    if task_id in done:
+        continue
+    try:
+        task = openml.tasks.get_task(task_id)
+        X, y = task.get_X_and_y(dataset_format="dataframe")
+        if len(X) > 5000:
+            X = X.sample(5000, random_state=42)
+            y = y.loc[X.index]
+        facts = meta_features(X, y)
+        facts["task_id"] = task_id
+        facts.update(model_scores(X, y))
+        rows.append(facts)
+        pd.DataFrame(rows).to_csv(OUTPUT, index=False)
+        print("done", task_id, "-", len(rows), "saved")
+    except Exception as error:
+        print("skipped", task_id, "-", error)
