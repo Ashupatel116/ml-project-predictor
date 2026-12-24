@@ -10,10 +10,20 @@ FEATURES = [
     "missing_share",
     "numeric_share",
     "smallest_class_share",
+    "class_entropy",
+    "rows_per_column",
+    "categorical_columns",
+    "max_categories",
+    "mean_abs_skew",
+    "landmark_stump",
+    "landmark_tree3",
 ]
+
 TARGETS = ["score_logistic", "score_forest"]
 
-table = pd.read_csv("meta_dataset.csv")
+table = pd.read_csv("meta_dataset.csv").merge(
+    pd.read_csv("extra_features.csv"), on="task_id"
+)
 X = table[FEATURES]
 
 for target in TARGETS:
